@@ -111,5 +111,9 @@ $('#csv').onclick=()=>{
   const L=[['Sigla','Loja','Segmento','Nome','Função','Vai trocar','Quantidade','Motivo','Atualizado em'],...x.map(p=>[p.setor,...info(p.setor),p.nome,p.funcao,p.trocar===null?'Pendente':p.trocar?'Sim':'Não',p.quantidade,p.motivo,p.atualizado_em?new Date(p.atualizado_em).toLocaleString('pt-BR'):''])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.map(l=>l.map(c).join(';')).join('\r\n')],{type:'text/csv'}));a.download='troca-camisas.csv';a.click();
 };
-rpc('camisas_listar',{}).then(d=>{pessoas=d;tela()}).catch(e=>{$('#app').innerHTML='';$('#msg').textContent=e.message});
+// cargo simplificado, sem níveis nem variações de escrita
+const cargo=f=>{const t=String(f||'').toUpperCase();
+  return /^SUBGERENTE/.test(t)?'Subgerente':/^GERENTE/.test(t)?'Gerente':/^SUPERVISOR/.test(t)?'Supervisor':/^VENDEDOR/.test(t)?'Vendedor':
+  /LIMPEZA|SERV/.test(t)?'Serviços gerais':/ADM/.test(t)?'Administrativo':/^MONTADOR/.test(t)?'Montador':/^AUXILIAR/.test(t)?'Auxiliar':f};
+rpc('camisas_listar',{}).then(d=>{pessoas=d.map(p=>({...p,funcao:cargo(p.funcao)}));tela()}).catch(e=>{$('#app').innerHTML='';$('#msg').textContent=e.message});
 </script></body></html>
