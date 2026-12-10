@@ -39,7 +39,7 @@ header button{color:var(--r);border:0}.p{background:var(--ink);border-color:var(
 <main><div class="w"><div id="app"><p>Carregando…</p></div><p id="msg" role="alert"></p></div></main>
 <script>
 const URL_BASE='https://xhbfthhbarlvssdmaljj.supabase.co/rest/v1/rpc/',CHAVE='sb_publishable_tjLRYvFUu_sQCQvFt4lugg_eFCRo1fs';
-const LOJAS={ANF:['Anália Franco','CASA'],BSH:['Barra Shopping','CASA'],CSH:['Casa Shopping','CASA'],MCO:['Copacabana','CASA'],'D&D':['D&D Shopping','CASA'],ABI:['Icaraí','CASA'],LAR:['Lar Center','CASA'],PIN:['Pinheiros','CASA'],REC:['Recreio Shopping','CASA'],ACR:['Rio Sul','CASA'],SHT:['Shopping Tijuca','CASA'],ACV:['Via Parque','CASA'],VNC:['Vila Nova','CASA'],ICA:['Icaraí','CADABRA'],RIO:['Rio Sul','CADABRA'],VIA:['Via Parque','CADABRA']};
+const LOJAS={TAT:['Anália Franco','CASA'],BSH:['Barra Shopping','CASA'],CSH:['Casa Shopping','CASA'],MCO:['Copacabana','CASA'],'D&D':['D&D Shopping','CASA'],ABI:['Icaraí','CASA'],LAR:['Lar Center','CASA'],ASP:['Pinheiros','CASA'],REC:['Recreio Shopping','CASA'],ACR:['Rio Sul','CASA'],SHT:['Shopping Tijuca','CASA'],ACV:['Via Parque','CASA'],VNC:['Vila Nova','CASA'],ICA:['Icaraí','CADABRA'],RIO:['Rio Sul','CADABRA'],VIA:['Via Parque','CADABRA']};
 const MOTIVOS=['Desgaste','Rasgada / com defeito','Manchada','Tamanho errado','Admissão / sem uniforme','Outro'];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let pessoas=[],atual=null,seg='',busca='',sujo=false;
