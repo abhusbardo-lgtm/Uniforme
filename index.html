@@ -27,9 +27,9 @@ header button{color:var(--r);border:0}.p{background:var(--ink);border-color:var(
 .dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--c)}
 .dot:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 .box{padding:20px;margin-top:16px}.box h2{margin:12px 0 0;font-size:18px}
-.pessoa{display:grid;grid-template-columns:minmax(220px,1.4fr) 140px 90px minmax(170px,1fr) 130px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pessoa{display:grid;grid-template-columns:minmax(220px,1.4fr) 140px 80px 95px minmax(160px,1fr) 120px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .pessoa small{display:block;color:var(--mut)}.pessoa select,.pessoa input{width:100%;min-width:0}
-.pessoa .outro{grid-column:4}
+.pessoa .outro{grid-column:5}
 @media(max-width:800px){.pessoa{grid-template-columns:1fr 90px}.pessoa>div:first-child,.pessoa .motivo,.pessoa .outro{grid-column:1/-1}}
 .salvar{position:sticky;bottom:0;background:#fff;padding:14px 0 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #msg{font-weight:600;color:var(--v)}
@@ -40,6 +40,7 @@ header button{color:var(--r);border:0}.p{background:var(--ink);border-color:var(
 <script>
 const URL_BASE='https://xhbfthhbarlvssdmaljj.supabase.co/rest/v1/rpc/',CHAVE='sb_publishable_tjLRYvFUu_sQCQvFt4lugg_eFCRo1fs';
 const LOJAS={TAT:['Anália Franco','CASA'],BSH:['Barra Shopping','CASA'],CSH:['Casa Shopping','CASA'],MCO:['Copacabana','CASA'],'D&D':['D&D Shopping','CASA'],ABI:['Icaraí','CASA'],LAR:['Lar Center','CASA'],ASP:['Pinheiros','CASA'],REC:['Recreio Shopping','CASA'],ACR:['Rio Sul','CASA'],SHT:['Shopping Tijuca','CASA'],ACV:['Via Parque','CASA'],VNC:['Vila Nova','CASA'],ICA:['Icaraí','CADABRA'],RIO:['Rio Sul','CADABRA'],VIA:['Via Parque','CADABRA']};
+const TAMANHOS=['PP','P','M','G','GG','XG','XXG','XGG'];
 const MOTIVOS=['Desgaste','Rasgada / com defeito','Manchada','Tamanho errado','Admissão / sem uniforme','Outro'];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let pessoas=[],atual=null,seg='',busca='',sujo=false;
@@ -76,30 +77,37 @@ function loja(){
     return `<div class="pessoa" data-id="${p.id}"><div><b>${esc(p.nome)}</b><small>${esc(p.funcao)}</small></div>
     <select class="trocar" aria-label="Vai trocar?">${op('','Vai trocar?',t)}${op('s','Sim',t)}${op('n','Não',t)}</select>
     <input class="qtd" type="number" min="1" max="20" placeholder="Qtd" aria-label="Quantidade" value="${p.quantidade||''}">
+    <select class="tam" aria-label="Tamanho">${op('','Tam.',p.tamanho||'')}${TAMANHOS.map(o=>op(o,o,p.tamanho||'')).join('')}</select>
     <select class="motivo" aria-label="Motivo">${op('','Motivo',m)}${MOTIVOS.map(o=>op(o,o,m)).join('')}</select>
     <span class="dot estado" role="status" style="--c:var(${t?'--o':'--n'})">${t?'Salvo':'Pendente'}</span>
     <input class="outro" maxlength="200" placeholder="Descreva o motivo" aria-label="Descrição do motivo" value="${m==='Outro'?esc(p.motivo):''}"></div>`}).join('')}
-  <div class="salvar"><button class="p" id="salvar">Salvar loja</button><span id="aviso" role="status"></span></div></div>`;
+  <div class="salvar"><button class="p" id="salvar">Salvar loja</button><button id="demais">Marcar os demais como Não</button><span id="aviso" role="status"></span></div></div>`;
   const marca=(l,t,c)=>{const e=l.querySelector('.estado');e.textContent=t;e.style.setProperty('--c',`var(${c})`)};
   const ajustar=l=>{const sim=l.querySelector('.trocar').value==='s';
-    ['.qtd','.motivo'].forEach(s=>l.querySelector(s).style.visibility=sim?'':'hidden');
+    ['.qtd','.tam','.motivo'].forEach(s=>l.querySelector(s).style.visibility=sim?'':'hidden');
     l.querySelector('.outro').hidden=!sim||l.querySelector('.motivo').value!=='Outro'};
   $$('.pessoa').forEach(l=>{ajustar(l);l.oninput=()=>{ajustar(l);l.dataset.mudou=1;sujo=true;marca(l,'Não salvo','--a')}});
   $('#volta').onclick=()=>{location.hash=''};
+  // só preenche quem ainda está sem resposta; grava apenas ao clicar em Salvar loja
+  $('#demais').onclick=()=>{
+    const vazias=$$('.pessoa').filter(l=>!l.querySelector('.trocar').value);
+    vazias.forEach(l=>{l.querySelector('.trocar').value='n';l.oninput()});
+    $('#aviso').textContent=vazias.length?`${vazias.length} marcado(s) como Não. Clique em Salvar loja.`:'Todos já têm resposta.';
+  };
   $('#salvar').onclick=async ev=>{
     const linhas=$$('.pessoa[data-mudou]'),aviso=$('#aviso');
     if(!linhas.length)return aviso.textContent='Nenhuma alteração para salvar.';
     ev.target.disabled=true;aviso.textContent='Salvando…';let ok=0,falhas=0;
     for(const l of linhas){
-      const v=s=>l.querySelector(s).value,sim=v('.trocar')==='s',n=sim?Number(v('.qtd')):0,m=sim?(v('.motivo')==='Outro'?v('.outro').trim():v('.motivo')):null;
-      if(!v('.trocar')||sim&&(!Number.isInteger(n)||n<1||n>20||!m)){marca(l,'Complete','--v');falhas++;continue}
+      const v=s=>l.querySelector(s).value,sim=v('.trocar')==='s',n=sim?Number(v('.qtd')):0,tam=sim?v('.tam'):null,m=sim?(v('.motivo')==='Outro'?v('.outro').trim():v('.motivo')):null;
+      if(!v('.trocar')||sim&&(!Number.isInteger(n)||n<1||n>20||!m||!tam)){marca(l,'Complete','--v');falhas++;continue}
       const p=pessoas.find(p=>p.id==l.dataset.id);
-      try{await rpc('camisas_salvar',{p_id:p.id,p_trocar:sim,p_quantidade:n,p_motivo:m});
-        Object.assign(p,{trocar:sim,quantidade:n,motivo:m,atualizado_em:new Date().toISOString()});delete l.dataset.mudou;marca(l,'Salvo','--o');ok++}
+      try{await rpc('camisas_salvar',{p_id:p.id,p_trocar:sim,p_quantidade:n,p_motivo:m,p_tamanho:tam});
+        Object.assign(p,{trocar:sim,quantidade:n,tamanho:tam,motivo:m,atualizado_em:new Date().toISOString()});delete l.dataset.mudou;marca(l,'Salvo','--o');ok++}
       catch(e){marca(l,'Erro','--v');falhas++}
     }
     ev.target.disabled=false;sujo=falhas>0;$('#topo').innerHTML=kpis(da(atual));
-    aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, quantidade e motivo`:'');
+    aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, quantidade, tamanho e motivo`:'');
   };
 }
 function tela(){atual=decodeURIComponent(location.hash.slice(1))||null;sujo=false;atual&&da(atual).length?loja():inicio();scrollTo(0,0)}
@@ -108,7 +116,7 @@ addEventListener('beforeunload',e=>{if(sujo)e.preventDefault()});
 $('#csv').onclick=()=>{
   const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replaceAll('"','""')+'"';
   const x=atual&&da(atual).length?da(atual):pessoas;
-  const L=[['Sigla','Loja','Segmento','Nome','Função','Vai trocar','Quantidade','Motivo','Atualizado em'],...x.map(p=>[p.setor,...info(p.setor),p.nome,p.funcao,p.trocar===null?'Pendente':p.trocar?'Sim':'Não',p.quantidade,p.motivo,p.atualizado_em?new Date(p.atualizado_em).toLocaleString('pt-BR'):''])];
+  const L=[['Sigla','Loja','Segmento','Nome','Função','Vai trocar','Quantidade','Tamanho','Motivo','Atualizado em'],...x.map(p=>[p.setor,...info(p.setor),p.nome,p.funcao,p.trocar===null?'Pendente':p.trocar?'Sim':'Não',p.quantidade,p.tamanho,p.motivo,p.atualizado_em?new Date(p.atualizado_em).toLocaleString('pt-BR'):''])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.map(l=>l.map(c).join(';')).join('\r\n')],{type:'text/csv'}));a.download='troca-camisas.csv';a.click();
 };
 // cargo simplificado, sem níveis nem variações de escrita
