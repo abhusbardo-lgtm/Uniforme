@@ -52,6 +52,12 @@ async function rpc(nome,corpo){
   return d;
 }
 const info=s=>LOJAS[s]||[s,'CASA'];
+// lojas em que a própria equipe informa qual uniforme usa
+const PERGUNTAR=['MCO','SHT'];let marcas={};
+function marcaNoTopo(){
+  const aberta=atual&&da(atual).length,cad=!!aberta&&info(atual)[1]==='CADABRA';
+  $('header').classList.toggle('cad',cad);$('#logoCasa').hidden=cad;$('#logoCad').hidden=!!aberta&&!cad;
+}
 const da=s=>pessoas.filter(p=>p.setor===s);
 const feitos=x=>x.filter(p=>p.trocar!==null).length;
 const camisas=x=>x.reduce((n,p)=>n+p.quantidade,0);
@@ -81,7 +87,8 @@ function inicio(){
 function loja(){
   const x=da(atual),[nome,g]=info(atual);
   const op=(v,r,sel)=>`<option value="${v}" ${sel===v?'selected':''}>${r}</option>`;
-  $('#app').innerHTML=`<div id="topo">${kpis(x)}</div><div class="box"><button id="volta">← Todas as lojas</button><h2><span class="sg">${esc(atual)}</span> ${esc(nome)} <span class="seg ${g}">${g}</span></h2>
+  $('#app').innerHTML=`<div id="topo">${kpis(x)}</div><div class="box"><button id="volta">← Todas as lojas</button><h2><span class="sg">${esc(atual)}</span> ${esc(nome)} <span class="seg ${g}" id="selo">${g}</span></h2>
+  ${PERGUNTAR.includes(atual)?`<div class="bar" style="align-items:center;margin:14px 0"><b>Qual uniforme a loja usa?</b>${['CASA','CADABRA'].map(m=>`<button class="chip ${marcas[atual]===m?'on':''}" data-m="${m}">${m}</button>`).join('')}<span id="avisoMarca" role="status">${marcas[atual]?'':'Escolha uma opção'}</span></div>`:''}
   ${x.map(p=>{const t=p.trocar===null?'':p.trocar?'s':'n',m=!p.motivo?'':MOTIVOS.includes(p.motivo)?p.motivo:'Outro';
     return `<div class="pessoa" data-id="${p.id}"><div><b>${esc(p.nome)}</b><small>${esc(p.funcao)}</small></div>
     <select class="trocar" aria-label="Vai trocar?">${op('','Vai trocar?',t)}${op('s','Sim',t)}${op('n','Não',t)}</select>
@@ -98,6 +105,14 @@ function loja(){
   $$('.pessoa').forEach(l=>{ajustar(l);l.oninput=()=>{ajustar(l);l.dataset.mudou=1;sujo=true;marca(l,'Não salvo','--a')}});
   $('#volta').onclick=()=>{location.hash=''};
   ligarKpis();filtrarLinhas();
+  $$('[data-m]').forEach(b=>b.onclick=async()=>{
+    const m=b.dataset.m,aviso=$('#avisoMarca');aviso.textContent='Salvando…';
+    try{await rpc('camisas_marca_salvar',{p_setor:atual,p_marca:m});
+      marcas[atual]=m;LOJAS[atual][1]=m;
+      $$('[data-m]').forEach(o=>o.classList.toggle('on',o===b));
+      $('#selo').textContent=m;$('#selo').className='seg '+m;marcaNoTopo();aviso.textContent='Salvo';}
+    catch(e){aviso.textContent='Não salvou, tente de novo'}
+  });
   // só preenche quem ainda está sem resposta; grava apenas ao clicar em Salvar loja
   $('#demais').onclick=()=>{
     const vazias=$$('.pessoa').filter(l=>!l.querySelector('.trocar').value);
@@ -120,9 +135,8 @@ function loja(){
     aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, tamanho e motivo`:'');
   };
 }
-function tela(){atual=decodeURIComponent(location.hash.slice(1))||null;sujo=false;const aberta=atual&&da(atual).length,cad=!!aberta&&info(atual)[1]==='CADABRA';
-  $('header').classList.toggle('cad',cad);$('#logoCasa').hidden=cad;$('#logoCad').hidden=!!aberta&&!cad;
-  aberta?loja():inicio();scrollTo(0,0)}
+function tela(){atual=decodeURIComponent(location.hash.slice(1))||null;sujo=false;marcaNoTopo();
+  atual&&da(atual).length?loja():inicio();scrollTo(0,0)}
 addEventListener('hashchange',tela);
 addEventListener('beforeunload',e=>{if(sujo)e.preventDefault()});
 $('#csv').onclick=()=>{
@@ -135,5 +149,5 @@ $('#csv').onclick=()=>{
 const cargo=f=>{const t=String(f||'').toUpperCase();
   return /^SUBGERENTE/.test(t)?'Subgerente':/^GERENTE/.test(t)?'Gerente':/^SUPERVISOR/.test(t)?'Supervisor':/^VENDEDOR/.test(t)?'Vendedor':
   /LIMPEZA|SERV/.test(t)?'Serviços gerais':/ADM/.test(t)?'Administrativo':/^MONTADOR/.test(t)?'Montador':/^AUXILIAR/.test(t)?'Auxiliar':f};
-rpc('camisas_listar',{}).then(d=>{pessoas=d.map(p=>({...p,funcao:cargo(p.funcao)}));tela()}).catch(e=>{$('#app').innerHTML='';$('#msg').textContent=e.message});
+Promise.all([rpc('camisas_listar',{}),rpc('camisas_marcas',{})]).then(([d,m])=>{marcas=m;Object.entries(m).forEach(([k,v])=>LOJAS[k][1]=v);pessoas=d.map(p=>({...p,funcao:cargo(p.funcao)}));tela()}).catch(e=>{$('#app').innerHTML='';$('#msg').textContent=e.message});
 </script></body></html>
