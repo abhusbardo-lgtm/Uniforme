@@ -14,7 +14,7 @@ button{cursor:pointer;font-weight:600}button:disabled{opacity:.6}
 header button{color:var(--r);border:0}.p{background:var(--ink);border-color:var(--ink);color:#fff}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
 .kpi,.card,.box{background:#fff;border:1px solid var(--line);border-radius:12px}
-.kpi{padding:14px 18px}.kpi b{display:block;font-size:28px;font-weight:600;color:var(--c)}.kpi span{color:var(--mut)}
+.kpi{padding:14px 18px;text-align:left;font-weight:400}.kpi:hover,.kpi.on{border-color:var(--c)}.kpi.on{outline:1px solid var(--c)}.kpi b{display:block;font-size:28px;font-weight:600;color:var(--c)}.kpi span{color:var(--mut)}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 16px}.bar input{flex:1;min-width:220px}
 .chip{border-radius:99px;padding:8px 16px}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .grupo{font-size:13px;letter-spacing:.08em;color:var(--mut);margin:26px 0 10px}
@@ -43,7 +43,7 @@ const LOJAS={TAT:['Anália Franco','CASA'],BSH:['Barra Shopping','CASA'],CSH:['C
 const TAMANHOS=['PP','P','M','G','GG','XG','XXG','XGG'];
 const MOTIVOS=['Desgaste','Rasgada / com defeito','Manchada','Tamanho errado','Admissão / sem uniforme','Outro'];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let pessoas=[],atual=null,seg='',busca='',sujo=false;
+let pessoas=[],atual=null,seg='',busca='',filtro='',sujo=false;
 async function rpc(nome,corpo){
   const r=await fetch(URL_BASE+nome,{method:'POST',headers:{apikey:CHAVE,'Content-Type':'application/json'},body:JSON.stringify(corpo)});
   const t=await r.text(),d=t?JSON.parse(t):null;
@@ -54,16 +54,24 @@ const info=s=>LOJAS[s]||[s,'CASA'];
 const da=s=>pessoas.filter(p=>p.setor===s);
 const feitos=x=>x.filter(p=>p.trocar!==null).length;
 const camisas=x=>x.reduce((n,p)=>n+p.quantidade,0);
-const kpi=(n,r,c)=>`<div class="kpi" style="--c:var(${c})"><b>${n}</b><span>${r}</span></div>`;
-const kpis=x=>`<div class="kpis">${kpi(x.length,'colaboradores','--ink')}${kpi(x.length-feitos(x),'pendentes','--a')}${kpi(feitos(x),'respondidos','--o')}${kpi(camisas(x),'camisas para trocar','--r')}</div>`;
+const FILTROS={'':()=>true,pend:p=>p.trocar===null,resp:p=>p.trocar!==null,troca:p=>!!p.trocar};
+const kpi=(k,n,r,c)=>`<button class="kpi ${k&&filtro===k?'on':''}" data-f="${k}" aria-pressed="${filtro===k}" style="--c:var(${c})"><b>${n}</b><span>${r}</span></button>`;
+const kpis=x=>`<div class="kpis">${kpi('',x.length,'colaboradores','--ink')}${kpi('pend',x.length-feitos(x),'pendentes','--a')}${kpi('resp',feitos(x),'respondidos','--o')}${kpi('troca',camisas(x),'camisas para trocar','--r')}</div>`;
+// na tela da loja só esconde linhas, para não perder o que ainda não foi salvo
+function filtrarLinhas(){$$('.pessoa').forEach(l=>l.hidden=!FILTROS[filtro](pessoas.find(p=>p.id==l.dataset.id)))}
+function ligarKpis(){$$('[data-f]').forEach(b=>b.onclick=()=>{
+  filtro=filtro===b.dataset.f?'':b.dataset.f;
+  if(atual&&da(atual).length){$('#topo').innerHTML=kpis(da(atual));ligarKpis();filtrarLinhas()}else inicio();
+})}
 function inicio(){
   const lojas=[...new Set(pessoas.map(p=>p.setor))].sort((a,b)=>info(a)[0].localeCompare(info(b)[0]));
   $('#app').innerHTML=kpis(pessoas)+`<div class="bar"><input id="busca" placeholder="Buscar loja ou sigla" value="${esc(busca)}">${['','CASA','CADABRA'].map(s=>`<button class="chip ${seg===s?'on':''}" data-g="${s}">${s||'Todas'}</button>`).join('')}</div>`+
   ['CASA','CADABRA'].filter(g=>!seg||seg===g).map(g=>{
-    const ls=lojas.filter(s=>info(s)[1]===g);
+    const ls=lojas.filter(s=>info(s)[1]===g&&da(s).some(FILTROS[filtro]));
     return `<section><h2 class="grupo">${g} · ${ls.length} unidades</h2><div class="cards">${ls.map(s=>{
       const x=da(s),f=feitos(x),[c,t]=f===x.length?['--o','Concluída']:f?['--a','Em andamento']:['--n','Pendente'];
       return `<button class="card" data-s="${esc(s)}"><div class="top"><span class="sg">${esc(s)}</span><span class="seg ${g}">${g}</span></div><h3>${esc(info(s)[0])}</h3><div class="num">${f} de ${x.length} respondidos · ${camisas(x)} camisa(s)</div><span class="dot" style="--c:var(${c})">${t}</span></button>`}).join('')}</div></section>`}).join('');
+  ligarKpis();
   const procurar=()=>{const q=busca.toLowerCase();$$('.card').forEach(c=>c.hidden=!c.textContent.toLowerCase().includes(q));$$('section').forEach(s=>s.hidden=![...s.querySelectorAll('.card')].some(c=>!c.hidden))};
   $('#busca').oninput=e=>{busca=e.target.value;procurar()};procurar();
   $$('[data-g]').forEach(b=>b.onclick=()=>{seg=b.dataset.g;inicio()});
@@ -88,6 +96,7 @@ function loja(){
     l.querySelector('.outro').hidden=!sim||l.querySelector('.motivo').value!=='Outro'};
   $$('.pessoa').forEach(l=>{ajustar(l);l.oninput=()=>{ajustar(l);l.dataset.mudou=1;sujo=true;marca(l,'Não salvo','--a')}});
   $('#volta').onclick=()=>{location.hash=''};
+  ligarKpis();filtrarLinhas();
   // só preenche quem ainda está sem resposta; grava apenas ao clicar em Salvar loja
   $('#demais').onclick=()=>{
     const vazias=$$('.pessoa').filter(l=>!l.querySelector('.trocar').value);
@@ -106,7 +115,7 @@ function loja(){
         Object.assign(p,{trocar:sim,quantidade:n,tamanho:tam,motivo:m,atualizado_em:new Date().toISOString()});delete l.dataset.mudou;marca(l,'Salvo','--o');ok++}
       catch(e){marca(l,'Erro','--v');falhas++}
     }
-    ev.target.disabled=false;sujo=falhas>0;$('#topo').innerHTML=kpis(da(atual));
+    ev.target.disabled=false;sujo=falhas>0;$('#topo').innerHTML=kpis(da(atual));ligarKpis();
     aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, tamanho e motivo`:'');
   };
 }
