@@ -76,7 +76,7 @@ function loja(){
   ${x.map(p=>{const t=p.trocar===null?'':p.trocar?'s':'n',m=!p.motivo?'':MOTIVOS.includes(p.motivo)?p.motivo:'Outro';
     return `<div class="pessoa" data-id="${p.id}"><div><b>${esc(p.nome)}</b><small>${esc(p.funcao)}</small></div>
     <select class="trocar" aria-label="Vai trocar?">${op('','Vai trocar?',t)}${op('s','Sim',t)}${op('n','Não',t)}</select>
-    <input class="qtd" type="number" min="1" max="20" placeholder="Qtd" aria-label="Quantidade" value="${p.quantidade||''}">
+    <span class="qtd">3 camisas</span>
     <select class="tam" aria-label="Tamanho">${op('','Tam.',p.tamanho||'')}${TAMANHOS.map(o=>op(o,o,p.tamanho||'')).join('')}</select>
     <select class="motivo" aria-label="Motivo">${op('','Motivo',m)}${MOTIVOS.map(o=>op(o,o,m)).join('')}</select>
     <span class="dot estado" role="status" style="--c:var(${t?'--o':'--n'})">${t?'Salvo':'Pendente'}</span>
@@ -99,15 +99,15 @@ function loja(){
     if(!linhas.length)return aviso.textContent='Nenhuma alteração para salvar.';
     ev.target.disabled=true;aviso.textContent='Salvando…';let ok=0,falhas=0;
     for(const l of linhas){
-      const v=s=>l.querySelector(s).value,sim=v('.trocar')==='s',n=sim?Number(v('.qtd')):0,tam=sim?v('.tam'):null,m=sim?(v('.motivo')==='Outro'?v('.outro').trim():v('.motivo')):null;
-      if(!v('.trocar')||sim&&(!Number.isInteger(n)||n<1||n>20||!m||!tam)){marca(l,'Complete','--v');falhas++;continue}
+      const v=s=>l.querySelector(s).value,sim=v('.trocar')==='s',n=sim?3:0,tam=sim?v('.tam'):null,m=sim?(v('.motivo')==='Outro'?v('.outro').trim():v('.motivo')):null;
+      if(!v('.trocar')||sim&&(!m||!tam)){marca(l,'Complete','--v');falhas++;continue}
       const p=pessoas.find(p=>p.id==l.dataset.id);
       try{await rpc('camisas_salvar',{p_id:p.id,p_trocar:sim,p_quantidade:n,p_motivo:m,p_tamanho:tam});
         Object.assign(p,{trocar:sim,quantidade:n,tamanho:tam,motivo:m,atualizado_em:new Date().toISOString()});delete l.dataset.mudou;marca(l,'Salvo','--o');ok++}
       catch(e){marca(l,'Erro','--v');falhas++}
     }
     ev.target.disabled=false;sujo=falhas>0;$('#topo').innerHTML=kpis(da(atual));
-    aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, quantidade, tamanho e motivo`:'');
+    aviso.textContent=`${ok} salvo(s)`+(falhas?` · ${falhas} com pendência: informe Sim ou Não e, se Sim, tamanho e motivo`:'');
   };
 }
 function tela(){atual=decodeURIComponent(location.hash.slice(1))||null;sujo=false;atual&&da(atual).length?loja():inicio();scrollTo(0,0)}
