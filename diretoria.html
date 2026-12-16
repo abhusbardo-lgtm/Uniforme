@@ -43,12 +43,12 @@ function desenhar(){
   const por=lojas.map(s=>({s,x:pessoas.filter(p=>p.setor===s)}));
   const conc=por.filter(o=>resp(o.x)===o.x.length).length;
   const linhas=por.map(({s,x})=>{const r=resp(x),[c,t]=r===x.length?['--o','Concluída']:r?['--a','Em andamento']:['--v','Sem resposta'];
-    return `<tr><td><b>${esc(s)}</b> ${esc(LOJAS[s][0])}<td><span class="seg ${LOJAS[s][1]}">${LOJAS[s][1]}</span><td class="n">${r} de ${x.length}<td class="n">${cam(x,'SOCIAL')}<td class="n">${cam(x,'NORMAL')}<td class="n"><b>${cam(x)}</b><td><span class="dot" style="--c:var(${c})">${t}</span>`}).join('');
+    return `<tr><td><b>${esc(s)}</b> ${esc(LOJAS[s][0])}<td><span class="seg ${LOJAS[s][1]}">${LOJAS[s][1]}</span><td class="n">${cam(x,'SOCIAL')}<td class="n">${cam(x,'NORMAL')}<td class="n"><b>${cam(x)}</b><td><span class="dot" style="--c:var(${c})">${t}</span>`}).join('');
   const tam=t=>{const x=pessoas.filter(p=>p.trocar&&tipo(p.funcao)===t);return `<td class="n">${cam(pessoas,t)}`}; 
   const lin=t=>`<tr><td><b>${t}</b>${TAM.map(z=>`<td class="n">${pessoas.filter(p=>p.trocar&&tipo(p.funcao)===t&&p.tamanho===z).length*3||''}`).join('')}<td class="n"><b>${cam(pessoas,t)}</b>`;
   const tot=TAM.map(z=>`<td class="n">${pessoas.filter(p=>p.trocar&&p.tamanho===z).length*3||''}`).join('');
   $('#app').innerHTML=`<div class="kpis">${kpi(`${resp(pessoas)} de ${pessoas.length}`,'colaboradores respondidos','--o')}${kpi(`${conc} de ${lojas.length}`,'lojas concluídas','--ink')}${kpi(cam(pessoas),'camisas para trocar','--r')}${kpi(cam(pessoas,'SOCIAL'),'camisas sociais','--ink')}${kpi(cam(pessoas,'NORMAL'),'camisas normais','--ink')}</div>
-  <h2>POR LOJA</h2><div class="box"><table><thead><tr><th>Loja<th>Uniforme<th class="n">Respondidos<th class="n">Sociais<th class="n">Normais<th class="n">Total<th>Situação</tr></thead><tbody>${linhas}</tbody></table></div>
+  <h2>POR LOJA</h2><div class="box"><table><thead><tr><th>Loja<th>Uniforme<th class="n">Sociais<th class="n">Normais<th class="n">Total<th>Situação</tr></thead><tbody>${linhas}</tbody></table></div>
   <h2>CAMISAS POR TIPO E TAMANHO</h2><div class="box"><table><thead><tr><th>Tipo${TAM.map(z=>`<th class="n">${z}`).join('')}<th class="n">Total</tr></thead><tbody>${lin('SOCIAL')}${lin('NORMAL')}</tbody><tfoot><tr><td>Total${tot}<td class="n">${cam(pessoas)}</tr></tfoot></table></div>`;
   $('#hora').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · atualiza sozinho a cada minuto · cada colaborador que troca recebe 3 camisas';
 }
